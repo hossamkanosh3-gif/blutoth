@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة استقبال السيريال عبر البلوتوث</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: #0e1626;
+      --panel-2: #142038;
+      --border: #233554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --font-size: 28px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .dot.connected {
+      background: var(--accent-2);
+      box-shadow: 0 0 10px var(--accent-2);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, select, input[type="text"] {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      outline: none;
+      transition: 0.15s ease;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
+
+    button.success {
+      background: #15803d;
+      border-color: #22c55e;
+    }
+
+    button.danger {
+      background: #991b1b;
+      border-color: #ef4444;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 14px;
+      padding: 16px 22px 22px;
+      max-width: 1600px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .kpi .label {
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+
+    .kpi .val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--accent);
+      direction: ltr;
+      text-align: right;
+    }
+
+    .screen-card {
+      background: #04070d;
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 56vh;
+    }
+
+    .screen-header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .screen-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    #serialScreen {
+      flex: 1;
+      padding: 20px 24px;
+      overflow-y: auto;
+      font-family: "Cascadia Code", "Consolas", "Courier New", monospace;
+      font-size: var(--font-size);
+      line-height: 1.45;
+      direction: ltr;
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .line {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    }
+
+    .line .ts {
+      color: #64748b;
+      font-size: 0.65em;
+      margin-right: 10px;
+    }
+
+    .line.tx {
+      color: #fbbf24;
+    }
+
+    .line.rx {
+      color: #4ade80;
+    }
+
+    .send-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #cmdInput {
+      flex: 1;
+      direction: ltr;
+      text-align: left;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 1rem;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>منصة استقبال السيريال عبر البلوتوث</h1>
+      <div class="status-pill">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">غير متصل</span>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button id="btnConnectBle" class="primary">اتصال BLE مباشر</button>
+      <button id="btnConnectSerial" class="success">اتصال بلوتوث اللابتوب (COM)</button>
+      <button id="btnDisconnect" class="danger" disabled>قطع الاتصال</button>
+      <button id="btnDemo">اختبار تجريبي</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpi-bar">
+      <div class="kpi">
+        <div class="label">وضع الاتصال</div>
+        <div class="val" id="kpiMode">-</div>
+      </div>
+      <div class="kpi">
+        <div class="label">عدد الرسائل المستقبلة</div>
+        <div class="val" id="kpiCount">0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">آخر قراءة واردة</div>
+        <div class="val" id="kpiLast">-</div>
+      </div>
+      <div class="kpi">
+        <div class="label">سرعة المنفذ (Baud)</div>
+        <div class="val" id="kpiBaud">9600</div>
+      </div>
+    </section>
+
+    <section class="screen-card">
+      <div class="screen-header">
+        <span>شاشة عرض بيانات السيريال المباشرة</span>
+        <div class="screen-controls">
+          <label>
+            السرعة:
+            <select id="baudSelect">
+              <option value="9600" selected>9600</option>
+              <option value="19200">19200</option>
+              <option value="38400">38400</option>
+              <option value="57600">57600</option>
+              <option value="115200">115200</option>
+            </select>
+          </label>
+          <button id="btnFontMinus">A-</button>
+          <button id="btnFontPlus">A+</button>
+          <button id="btnAutoScroll">تمرير تلقائي: مفعل</button>
+          <button id="btnTimestamps">الوقت: مفعل</button>
+          <button id="btnExport">حفظ سجل TXT</button>
+          <button id="btnClear">مسح الشاشة</button>
+          <button id="btnFullscreen">ملء الشاشة</button>
+        </div>
+      </div>
+      <div id="serialScreen"></div>
+    </section>
+
+    <section class="send-bar">
+      <input id="cmdInput" type="text" placeholder="اكتب أمراً لإرساله إلى STM32 عبر البلوتوث..." />
+      <button id="btnSend" class="primary" disabled>إرسال</button>
+    </section>
+
+    <p class="hint">
+      • <strong>اتصال بلوتوث اللابتوب (COM):</strong> يفتح منفذ البلوتوث التسلسلي (Virtual COM Port) بعد إقران الجهاز في إعدادات نظام التشغيل (يتطلب متصفح يدعم Web Serial مثل Chrome أو Edge عبر HTTPS أو localhost).<br />
+      • <strong>اتصال BLE مباشر:</strong> يتصل مباشرة بأجهزة بلوتوث منخفضة الطاقة (BLE UART Service: <code>6e400001-b5a3-f393-e0a9-e50e24dcca9e</code>).
+    </p>
+  </main>
+
+  <script>
+    const NUS_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const NUS_RX_UUID      = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+    const NUS_TX_UUID      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+    const screenEl = document.getElementById("serialScreen");
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const kpiMode = document.getElementById("kpiMode");
+    const kpiCount = document.getElementById("kpiCount");
+    const kpiLast = document.getElementById("kpiLast");
+    const kpiBaud = document.getElementById("kpiBaud");
+    const baudSelect = document.getElementById("baudSelect");
+    const cmdInput = document.getElementById("cmdInput");
+
+    const btnConnectBle = document.getElementById("btnConnectBle");
+    const btnConnectSerial = document.getElementById("btnConnectSerial");
+    const btnDisconnect = document.getElementById("btnDisconnect");
+    const btnDemo = document.getElementById("btnDemo");
+    const btnSend = document.getElementById("btnSend");
+    const btnFontMinus = document.getElementById("btnFontMinus");
+    const btnFontPlus = document.getElementById("btnFontPlus");
+    const btnAutoScroll = document.getElementById("btnAutoScroll");
+    const btnTimestamps = document.getElementById("btnTimestamps");
+    const btnExport = document.getElementById("btnExport");
+    const btnClear = document.getElementById("btnClear");
+    const btnFullscreen = document.getElementById("btnFullscreen");
+
+    let mode = null; // "ble" | "serial" | "demo"
+    let msgCount = 0;
+    let fontSizePx = 28;
+    let autoScroll = true;
+    let showTimestamps = true;
+    let rawLogs = [];
+
+    // BLE state
+    let bleDevice = null;
+    let bleTxChar = null;
+    let bleRxChar = null;
+    let bleLineBuffer = "";
+
+    // Web Serial state
+    let serialPort = null;
+    let serialReader = null;
+    let serialWriter = null;
+    let keepReading = false;
+    let serialLineBuffer = "";
+
+    // Demo timer
+    let demoTimer = null;
+    let demoSeq = 0;
+
+    function nowTimeStr() {
+      const d = new Date();
+      return d.toTimeString().split(" ")[0] + "." + String(d.getMilliseconds()).padStart(3, "0");
+    }
+
+    function appendLine(text, type = "rx") {
+      const clean = text.replace(/\r/g, "");
+      if (!clean.length) return;
+
+      const ts = nowTimeStr();
+      const row = document.createElement("div");
+      row.className = `line ${type}`;
+
+      if (showTimestamps) {
+        const tsSpan = document.createElement("span");
+        tsSpan.className = "ts";
+        tsSpan.textContent = `[${ts}]`;
+        row.appendChild(tsSpan);
+      }
+
+      const msgSpan = document.createElement("span");
+      msgSpan.textContent = clean;
+      row.appendChild(msgSpan);
+
+      screenEl.appendChild(row);
+      rawLogs.push(`[${ts}] [${type.toUpperCase()}] ${clean}`);
+
+      if (type === "rx") {
+        msgCount++;
+        kpiCount.textContent = msgCount;
+        kpiLast.textContent = clean.slice(0, 28);
+      }
+
+      if (autoScroll) {
+        screenEl.scrollTop = screenEl.scrollHeight;
+      }
+    }
+
+    function setConnectedState(connected, label = "غير متصل", modeLabel = "-") {
+      statusDot.classList.toggle("connected", connected);
+      statusText.textContent = label;
+      kpiMode.textContent = modeLabel;
+      btnDisconnect.disabled = !connected;
+      btnSend.disabled = !connected;
+      btnConnectBle.disabled = connected;
+      btnConnectSerial.disabled = connected;
+    }
+
+    // --- اتصال BLE مباشر ---
+    async function connectBle() {
+      if (!navigator.bluetooth) {
+        appendLine("ERROR: Web Bluetooth غير مدعوم في هذا المتصفح (استخدم Chrome أو Edge).", "tx");
+        return;
+      }
+      try {
+        setConnectedState(false, "جاري البحث عن جهاز BLE...", "BLE");
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [NUS_SERVICE_UUID]
+        });
+
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          appendLine("DISCONNECTED: تم فصل جهاز BLE.", "tx");
+          mode = null;
+          setConnectedState(false, "غير متصل", "-");
+        });
+
+        const server = await bleDevice.gatt.connect();
+        const service = await server.getPrimaryService(NUS_SERVICE_UUID);
+        bleTxChar = await service.getCharacteristic(NUS_TX_UUID);
+        bleRxChar = await service.getCharacteristic(NUS_RX_UUID);
+
+        await bleTxChar.startNotifications();
+        bleTxChar.addEventListener("characteristicvaluechanged", (ev) => {
+          const chunk = new TextDecoder().decode(ev.target.value);
+          bleLineBuffer += chunk;
+          const parts = bleLineBuffer.split("\n");
+          bleLineBuffer = parts.pop();
+          for (const line of parts) {
+            appendLine(line, "rx");
+          }
+        });
+
+        mode = "ble";
+        setConnectedState(true, `متصل: ${bleDevice.name || "BLE Device"}`, "BLE UART");
+        appendLine(`CONNECTED via BLE to ${bleDevice.name || "BLE Device"}`, "rx");
+      } catch (err) {
+        appendLine(`BLE ERROR: ${err.message}`, "tx");
+        setConnectedState(false, "غير متصل", "-");
+      }
+    }
+
+    // --- اتصال بلوتوث اللابتوب / منفذ COM (Web Serial) ---
+    async function connectSerial() {
+      if (!("serial" in navigator)) {
+        appendLine("ERROR: Web Serial غير مدعوم في هذا المتصفح.", "tx");
+        return;
+      }
+      try {
+        const baudRate = Number(baudSelect.value) || 9600;
+        kpiBaud.textContent = baudRate;
+        setConnectedState(false, "جاري اختيار منفذ البلوتوث...", "COM / BT");
+
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate });
+
+        mode = "serial";
+        keepReading = true;
+        setConnectedState(true, `متصل عبر منفذ السيريال (${baudRate})`, "WEB SERIAL");
+        appendLine(`CONNECTED via Web Serial @ ${baudRate} baud`, "rx");
+
+        const textDecoder = new TextDecoderStream();
+        serialPort.readable.pipeTo(textDecoder.writable);
+        serialReader = textDecoder.readable.getReader();
+
+        (async () => {
+          try {
+            while (keepReading) {
+              const { value, done } = await serialReader.read();
+              if (done) break;
+              if (value) {
+                serialLineBuffer += value;
+                const lines = serialLineBuffer.split("\n");
+                serialLineBuffer = lines.pop();
+                for (const line of lines) {
+                  appendLine(line, "rx");
+                }
+              }
+            }
+          } catch (readErr) {
+            if (keepReading) {
+              appendLine(`SERIAL READ ERROR: ${readErr.message}`, "tx");
+            }
+          }
+        })();
+      } catch (err) {
+        appendLine(`SERIAL ERROR: ${err.message}`, "tx");
+        setConnectedState(false, "غير متصل", "-");
+      }
+    }
+
+    // --- وضع اختبار تجريبي ---
+    function startDemo() {
+      if (mode === "demo") return;
+      disconnectAll();
+      mode = "demo";
+      setConnectedState(true, "وضع الاختبار التجريبي", "DEMO");
+      appendLine("DEMO MODE STARTED: محاكاة بيانات STM32 عبر البلوتوث", "rx");
+      demoTimer = setInterval(() => {
+        demoSeq++;
+        appendLine(`BT_TEST #${demoSeq} | X=0.04g | DELTA=0.01g | MOTOR=ON`, "rx");
+      }, 1000);
+    }
+
+    async function disconnectAll() {
+      if (demoTimer) {
+        clearInterval(demoTimer);
+        demoTimer = null;
+      }
+
+      keepReading = false;
+      if (serialReader) {
+        try { await serialReader.cancel(); } catch (_) {}
+        serialReader = null;
+      }
+      if (serialWriter) {
+        try { await serialWriter.close(); } catch (_) {}
+        serialWriter = null;
+      }
+      if (serialPort) {
+        try { await serialPort.close(); } catch (_) {}
+        serialPort = null;
+      }
+
+      if (bleDevice && bleDevice.gatt && bleDevice.gatt.connected) {
+        try { bleDevice.gatt.disconnect(); } catch (_) {}
+      }
+      bleDevice = null;
+      bleTxChar = null;
+      bleRxChar = null;
+
+      mode = null;
+      setConnectedState(false, "غير متصل", "-");
+    }
+
+    async function sendCommand() {
+      const text = cmdInput.value.trim();
+      if (!text) return;
+      const payload = text + "\n";
+
+      try {
+        if (mode === "ble" && bleRxChar) {
+          await bleRxChar.writeValue(new TextEncoder().encode(payload));
+          appendLine(`TX -> ${text}`, "tx");
+        } else if (mode === "serial" && serialPort && serialPort.writable) {
+          const writer = serialPort.writable.getWriter();
+          await writer.write(new TextEncoder().encode(payload));
+          writer.releaseLock();
+          appendLine(`TX -> ${text}`, "tx");
+        } else if (mode === "demo") {
+          appendLine(`TX -> ${text}`, "tx");
+          appendLine(`STM32_ACK: ${text}`, "rx");
+        }
+        cmdInput.value = "";
+      } catch (err) {
+        appendLine(`SEND ERROR: ${err.message}`, "tx");
+      }
+    }
+
+    baudSelect.addEventListener("change", () => {
+      kpiBaud.textContent = baudSelect.value;
+    });
+
+    btnConnectBle.addEventListener("click", connectBle);
+    btnConnectSerial.addEventListener("click", connectSerial);
+    btnDisconnect.addEventListener("click", disconnectAll);
+    btnDemo.addEventListener("click", startDemo);
+    btnSend.addEventListener("click", sendCommand);
+    cmdInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendCommand();
+    });
+
+    btnFontPlus.addEventListener("click", () => {
+      fontSizePx = Math.min(72, fontSizePx + 4);
+      screenEl.style.setProperty("--font-size", fontSizePx + "px");
+    });
+
+    btnFontMinus.addEventListener("click", () => {
+      fontSizePx = Math.max(14, fontSizePx - 4);
+      screenEl.style.setProperty("--font-size", fontSizePx + "px");
+    });
+
+    btnAutoScroll.addEventListener("click", () => {
+      autoScroll = !autoScroll;
+      btnAutoScroll.textContent = `تمرير تلقائي: ${autoScroll ? "مفعل" : "متوقف"}`;
+      if (autoScroll) screenEl.scrollTop = screenEl.scrollHeight;
+    });
+
+    btnTimestamps.addEventListener("click", () => {
+      showTimestamps = !showTimestamps;
+      btnTimestamps.textContent = `الوقت: ${showTimestamps ? "مفعل" : "مخفي"}`;
+    });
+
+    btnClear.addEventListener("click", () => {
+      screenEl.innerHTML = "";
+      rawLogs = [];
+      msgCount = 0;
+      kpiCount.textContent = "0";
+      kpiLast.textContent = "-";
+    });
+
+    btnExport.addEventListener("click", () => {
+      const blob = new Blob([rawLogs.join("\n")], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `serial-bt-log-${Date.now()}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    btnFullscreen.addEventListener("click", () => {
+      const card = document.querySelector(".screen-card");
+      if (!document.fullscreenElement) {
+        card.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
