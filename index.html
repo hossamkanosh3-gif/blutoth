@@ -200,6 +200,7 @@
       flex: 1;
       padding: 20px 24px;
       overflow-y: auto;
+      overflow-anchor: none;
       font-family: "Cascadia Code", "Consolas", "Courier New", monospace;
       font-size: var(--font-size);
       line-height: 1.45;
@@ -385,6 +386,24 @@
       return d.toTimeString().split(" ")[0] + "." + String(d.getMilliseconds()).padStart(3, "0");
     }
 
+    function scrollToBottom(force = false) {
+      if (!force && !autoScroll) return;
+      requestAnimationFrame(() => {
+        screenEl.scrollTop = screenEl.scrollHeight;
+      });
+    }
+
+    screenEl.addEventListener("scroll", () => {
+      const distanceFromBottom = screenEl.scrollHeight - screenEl.scrollTop - screenEl.clientHeight;
+      if (distanceFromBottom > 40 && autoScroll) {
+        autoScroll = false;
+        btnAutoScroll.textContent = "تمرير تلقائي: متوقف";
+      } else if (distanceFromBottom <= 10 && !autoScroll) {
+        autoScroll = true;
+        btnAutoScroll.textContent = "تمرير تلقائي: مفعل";
+      }
+    });
+
     function appendLine(text, type = "rx") {
       const clean = text.replace(/\r/g, "");
       if (!clean.length) return;
@@ -413,9 +432,7 @@
         kpiLast.textContent = clean.slice(0, 28);
       }
 
-      if (autoScroll) {
-        screenEl.scrollTop = screenEl.scrollHeight;
-      }
+      scrollToBottom();
     }
 
     function setConnectedState(connected, label = "غير متصل", modeLabel = "-") {
@@ -605,17 +622,19 @@
     btnFontPlus.addEventListener("click", () => {
       fontSizePx = Math.min(72, fontSizePx + 4);
       screenEl.style.setProperty("--font-size", fontSizePx + "px");
+      scrollToBottom();
     });
 
     btnFontMinus.addEventListener("click", () => {
       fontSizePx = Math.max(14, fontSizePx - 4);
       screenEl.style.setProperty("--font-size", fontSizePx + "px");
+      scrollToBottom();
     });
 
     btnAutoScroll.addEventListener("click", () => {
       autoScroll = !autoScroll;
       btnAutoScroll.textContent = `تمرير تلقائي: ${autoScroll ? "مفعل" : "متوقف"}`;
-      if (autoScroll) screenEl.scrollTop = screenEl.scrollHeight;
+      if (autoScroll) scrollToBottom(true);
     });
 
     btnTimestamps.addEventListener("click", () => {
